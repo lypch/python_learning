@@ -41,7 +41,7 @@ async def getToken(
             detail="invalid_scope",
         )
 
-    access_token, expires_in = issue_opaque_token(
+    access_token, expires_in = await issue_opaque_token(
         client_id=cid or "",
         scopes=sorted(requested_scopes),
     )
@@ -53,6 +53,6 @@ async def getToken(
         "scope": " ".join(sorted(requested_scopes)),
     }
 
-@app.post("/api/webhook", dependencies=[Depends(require_scopes("push:write"))])
+@app.post("/api/webhook")
 async def receive_webhook(token_info: Annotated[dict, Depends(verify_token)]):
     return {"status": "received", "client": token_info["client_id"]}    
