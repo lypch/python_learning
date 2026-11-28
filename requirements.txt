@@ -1,0 +1,4 @@
+cffi==2.1.1
+cryptography==45.0.7
+pycparser==3.0
+ti-api-auth @ git+https://gitee.com/ammicsh/ammic-api-authentication.git
