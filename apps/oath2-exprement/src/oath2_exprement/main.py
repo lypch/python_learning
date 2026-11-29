@@ -1,9 +1,38 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request, Form, HTTPException, status, Depends
 from typing import Annotated
-from .auth import extract_client_credentials, REGISTERED_CLIENTS, issue_opaque_token, require_scopes, verify_token
+from .auth import RedisTokenStore, extract_client_credentials, REGISTERED_CLIENTS, issue_opaque_token, require_scopes, verify_token
 import secrets
+import redis.asyncio as redis
 
 app = FastAPI()
+
+REDIS_URL = ""
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # 1. 启动阶段：创建连接池与客户端
+    # from_url 内部会自动维护一个 ConnectionPool
+    redis_client = redis.from_url(
+        REDIS_URL,
+        decode_responses=True,       # 自动把 bytes 解码成 str，省去手动 .decode()
+        max_connections=20,          # 限制单 worker 最大连接数，防打爆服务端
+        socket_connect_timeout=2.0,  # 连接超时（秒），避免 Garnet 挂掉时接口无限卡死
+        socket_timeout=2.0,          # 读写超时（秒）
+    )
+
+    # 2. 启动自检（Fail-Fast）：连不上或密码错误直接阻止启动，不要等收到请求才报错
+    await redis_client.ping()
+
+    # 3. 实例化具体子类，但对外只暴露 BaseTokenStore 接口
+    app.state.token_store = RedisTokenStore(redist_client=redis_client)
+
+    yield  # 应用正常运行期间停在这里
+
+    # 4. 关闭阶段：优雅释放连接池（redis-py 5.x 必须用 aclose，close 已废弃）
+    await redis_client.aclose()
+
 
 @app.post('/oauth/token')
 async def getToken(

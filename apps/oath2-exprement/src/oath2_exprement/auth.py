@@ -70,7 +70,6 @@ class TokenStore(BaseTokenStore):
 
 class RedisTokenStore(BaseTokenStore):
     """兼容 Redis 与 Microsoft Garnet 的异步令牌存储实现"""
-
     def __init__(self, redist_client: redis.Redis, key_prefix: str = "oauth:token:"):
         self._redist_client = redist_client
         self._key_prefix = key_prefix
