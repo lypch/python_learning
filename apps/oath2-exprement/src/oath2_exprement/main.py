@@ -83,5 +83,5 @@ async def getToken(
     }
 
 @app.post("/api/webhook")
-async def receive_webhook(token_info: Annotated[dict, Depends(verify_token)]):
+async def receive_webhook(token_info: Annotated[dict, Depends(require_scopes("order:push"))]):
     return {"status": "received", "client": token_info["client_id"]}    

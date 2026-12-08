@@ -9,14 +9,14 @@ from typing import Annotated
 import redis.asyncio as redis
 import json
 
-TOKEN_EXPIRE_SECONDS=30
+TOKEN_EXPIRE_SECONDS=3599
 
 bearer_scheme = HTTPBearer(auto_error=True)
 
 # 模拟客户端注册表（生产环境存数据库，secret 存哈希）
 REGISTERED_CLIENTS = {
     "client_erp_01": {
-        "secret": "replace-with-strong-secret",
+        "secret": "123",
         "scopes": ["order:push"],
     }
 }
@@ -121,7 +121,7 @@ token_store: BaseTokenStore = TokenStore()
 # 生成一个raw_token 
 async def issue_opaque_token(client_id: str, scopes: list[str]) -> tuple[str, int]:
     raw_token = secrets.token_urlsafe(32)
-    await token_store.save(raw_token=raw_token, client_id=client_id, scopes=[], ttl=TOKEN_EXPIRE_SECONDS)
+    await token_store.save(raw_token=raw_token, client_id=client_id, scopes=scopes, ttl=TOKEN_EXPIRE_SECONDS)
     return raw_token, TOKEN_EXPIRE_SECONDS
 
 
